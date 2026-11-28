@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#adc6e9" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="tray" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#304963"/><stop offset="1" stop-color="#192b40"/></linearGradient></defs>
+<path d="M9 18V6.5A2.5 2.5 0 0 1 11.5 4H20l3 3v11" fill="#24394e" stroke="#c5d9ef"/>
+<path d="M20 4v4h3" stroke="#c5d9ef"/>
+<path d="M12.5 11.5h7M12.5 15h5" stroke="#a3bddb" stroke-width="1.4"/>
+<path d="M8 16 6 19.5V24a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-4.5L24 16" fill="url(#tray)"/>
+<path d="M6 19.5h5.5l1.7 2.5h5.6l1.7-2.5H26" stroke="#d4e4f8"/></svg>
