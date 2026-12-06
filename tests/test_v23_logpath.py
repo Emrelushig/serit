@@ -5,9 +5,11 @@ Zero side effects: only path decisions are checked; no file is written.
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 APP_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(APP_DIR))
@@ -36,41 +38,43 @@ def test_everything_else_is_not_production() -> None:
 
 def test_paths_in_this_test_process() -> None:
     """Bu süreç tests/ altında: log ve önbellek gerçek dosyalara gitmez."""
-    old = os.environ.pop("SERIT_LOG", None)
-    try:
+    with patch.dict(os.environ):
+        os.environ.pop("SERIT_LOG", None)
+        os.environ.pop("SERIT_CACHE_DIR", None)
         assert logpath.get_log_path() != logpath.DEFAULT_LOG_PATH
         assert logpath.get_claude_cache_path() != logpath.DEFAULT_CACHE_DIR / "claude_cache.json"
-    finally:
-        if old is not None:
-            os.environ["SERIT_LOG"] = old
 
 
-def test_dev_script_redirect(monkey_main: str = "C:/scratch/probe.py") -> None:
+def test_dev_script_redirect() -> None:
     """tests/ dışındaki bir betik (ajan yoklaması) de gerçek log'a yazmaz."""
-    main = sys.modules["__main__"]
-    old_file = getattr(main, "__file__", None)
-    old_env = os.environ.pop("SERIT_LOG", None)
-    old_cache = os.environ.pop("SERIT_CACHE_DIR", None)  # run_all bunu ayarlar; karar mantığını ölçmek için kaldır
-    old_test = os.environ.pop("SERIT_TEST", None)
-    try:
-        main.__file__ = monkey_main
-        assert not logpath.is_running_under_test()
-        assert logpath.get_log_path().name == "serit-dev.log"
-        assert logpath.get_claude_cache_path().name == "serit-dev-claude_cache.json"
-        main.__file__ = str(APP_DIR / "serit_v5.pyw")
-        assert logpath.get_log_path() == logpath.DEFAULT_LOG_PATH
-        assert logpath.get_claude_cache_path() == logpath.DEFAULT_CACHE_DIR / "claude_cache.json"
-        os.environ["SERIT_LOG"] = os.path.join(tempfile.gettempdir(), "x.log")
-        assert logpath.get_log_path().name == "x.log"  # açık yönlendirme her zaman kazanır
-    finally:
-        main.__file__ = old_file
-        os.environ.pop("SERIT_LOG", None)
-        if old_env is not None:
-            os.environ["SERIT_LOG"] = old_env
-        if old_cache is not None:
-            os.environ["SERIT_CACHE_DIR"] = old_cache
-        if old_test is not None:
-            os.environ["SERIT_TEST"] = old_test
+    # Pytest'in yüklü olmadığı gerçek bir geliştirme sürecini çalıştır.
+    env = os.environ.copy()
+    for name in ("SERIT_LOG", "SERIT_CACHE_DIR", "SERIT_TEST", "PYTHONOPTIMIZE"):
+        env.pop(name, None)
+    probe = '''
+import os
+import tempfile
+from pathlib import Path
+
+import logpath
+
+__file__ = str(Path.cwd() / "probe.py")
+assert not logpath.is_running_under_test()
+assert logpath.get_log_path().name == "serit-dev.log"
+assert logpath.get_claude_cache_path().name == "serit-dev-claude_cache.json"
+
+__file__ = str(Path.cwd() / "serit_v5.pyw")
+assert logpath.get_log_path() == logpath.DEFAULT_LOG_PATH
+assert logpath.get_claude_cache_path() == logpath.DEFAULT_CACHE_DIR / "claude_cache.json"
+
+os.environ["SERIT_LOG"] = os.path.join(tempfile.gettempdir(), "x.log")
+assert logpath.get_log_path().name == "x.log"
+'''
+    result = subprocess.run(
+        [sys.executable, "-c", probe], cwd=APP_DIR, env=env,
+        capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def run_all() -> None:

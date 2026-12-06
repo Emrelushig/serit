@@ -22,6 +22,19 @@ py -3.12 -m venv .venv
 
 The Windows taskbar stays visible by default. You can change that in Şerit settings.
 
+## Run the tests
+
+From the same PowerShell window, set Qt to render without opening desktop windows and run the test suite.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pytest
+$env:QT_QPA_PLATFORM = 'offscreen'
+$env:SERIT_TEST = '1'
+.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider tests
+```
+
+When reporting a bug, include the Windows version, display scaling if it affects the layout, and steps to reproduce it. Use example data in screenshots and logs.
+
 ## Exit or remove Şerit
 
 Choose **Kapat** from Şerit’s menu. If you enabled taskbar hiding and Windows does not restore the taskbar, run `gorev-cubugu-geri.cmd` from the same folder before removing it. Exit Şerit before deleting the extracted folder.
