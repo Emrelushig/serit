@@ -45,6 +45,7 @@ from PySide6.QtWidgets import QToolTip, QWidget
 
 import appbar
 import dock_cards
+import grok_quota
 import top_strip_tokens as tst
 
 # ==============================================================================
@@ -557,6 +558,16 @@ def extract_grok_windows(data: Optional[Dict[str, Any]]) -> QuotaWindows:
     """``store.get('oc')`` sözlüğünden Grok / OpenCode 5 saatlik + haftalık (veya aylık) KALAN pencereleri okur."""
     if not isinstance(data, dict) or not data.get("quota_supported"):
         return QuotaWindows()
+    if str(data.get("brand") or "").lower() == "grok":
+        reported = grok_quota.window(data)
+        if reported is None:
+            return QuotaWindows()
+        period, window = reported
+        return QuotaWindows(
+            weekly=_window_remaining_pct(window),
+            weekly_reset=_pick_reset_str(window, ("reset_display", "reset_at", "reset_tr", "reset_in")),
+            weekly_label="aylık" if period == "monthly" else "haftalık",
+        )
     qw = data.get("quota_windows")
     if not isinstance(qw, dict):
         return QuotaWindows()

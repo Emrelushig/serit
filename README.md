@@ -6,6 +6,10 @@
 
 The preview uses sample values. Live quota depends on the supported tools and accounts available on your machine.
 
+## Grok Build quota
+
+Install the [Grok Build terminal app](https://docs.grok.com/build/agents-window/help/getting-started/install) for Windows, sign in there, and enable **Grok** under Şerit’s card settings. Şerit reads the plan’s included usage and reset time through the installed `grok` command. When Grok reports a reset time without a usage percentage, Şerit keeps the reset time visible and leaves the percentage blank. Hermes session totals are shown separately when available.
+
 ## Run from source
 
 Use Windows and Python 3.12. Run these commands in PowerShell from the extracted source folder.

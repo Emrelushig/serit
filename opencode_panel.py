@@ -513,6 +513,8 @@ class OpencodePanel(ps.PopoverBase):
                 if win.get("status") == "not_provided"
                 else "Kota verisi alınamadı"
             )
+            if win.get("status") == "percentage_not_reported":
+                unknown = "Kullanım yüzdesi bildirilmedi"
             if reset_text:
                 unknown = f"{unknown} · {reset_text}"
             try:

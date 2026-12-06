@@ -189,7 +189,9 @@ def quota_summary(data: Dict[str, Any]) -> str:
     if item is None:
         return str(data.get("quota_status") or QUOTA_STATUS_NONE)
     _, window = item
-    text = f"Grok · {window['label']}: %{window['remaining_percent']:g}"
+    percentage = window["remaining_percent"]
+    value = "—" if percentage is None else f"%{percentage:g}"
+    text = f"Grok · {window['label']}: {value}"
     reset = window.get("reset_display")
     return f"{text} · yenilenme {reset}" if reset and reset != "--" else text
 

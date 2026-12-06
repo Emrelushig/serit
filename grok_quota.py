@@ -33,13 +33,15 @@ def unavailable(status: str = UNAVAILABLE) -> dict[str, Any]:
 
 
 def normalize_billing(data: Any, now: dt.datetime) -> dict[str, Any]:
-    """Accept only the included quota with an explicit, still-active period and reset."""
+    """Keep a verified active period even if the CLI omits the usage percentage."""
     config = data.get("config") if isinstance(data, dict) else None
     if not isinstance(config, dict):
         return unavailable()
     period = config.get("currentPeriod")
     used = config.get("creditUsagePercent")
-    if type(used) not in (int, float) or not 0 <= used <= 100 or not isinstance(period, dict):
+    if not isinstance(period, dict):
+        return unavailable()
+    if used is not None and (type(used) not in (int, float) or not 0 <= used <= 100):
         return unavailable()
     period_type = period.get("type")
     spec = WINDOWS.get(period_type) if isinstance(period_type, str) else None
@@ -53,20 +55,23 @@ def normalize_billing(data: Any, now: dt.datetime) -> dict[str, Any]:
     except (ValueError, TypeError, OverflowError):
         return unavailable()
     key, label = spec
-    rem = 100.0 - used
+    remaining = None if used is None else 100.0 - used
     return {
         "quota_supported": True,
         "quota_source": SOURCE,
-        "quota_status": "Canlı abonelik kotası · Grok Build",
+        "quota_status": (
+            "Grok Build kullanım yüzdesi bildirilmedi"
+            if used is None else "Canlı abonelik kotası · Grok Build"
+        ),
         "fetched_at": now.timestamp(),
         "auth_status": VERIFIED,
         "quota_windows": {key: {
             "label": label,
             "used_percent": used,
-            "remaining_percent": rem,
+            "remaining_percent": remaining,
             "reset_at": reset,
             "reset_display": format_reset_display_tr(expires, now),
-            "status": "ok",
+            "status": "percentage_not_reported" if used is None else "ok",
             "disabled": False,
         }},
     }
@@ -76,13 +81,16 @@ def window(data: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     raw = data.get("quota_windows")
     if not data.get("quota_supported") or not isinstance(raw, dict):
         return None
+    without_percentage = None
     for name, _ in WINDOWS.values():
         win = raw.get(name)
         if isinstance(win, dict):
             percent = win.get("remaining_percent")
             if type(percent) in (float, int) and 0 <= percent <= 100:
                 return name, win
-    return None
+            if percent is None and win.get("status") == "percentage_not_reported" and without_percentage is None:
+                without_percentage = (name, win)
+    return without_percentage
 
 
 def _local_home() -> Path:
@@ -183,6 +191,8 @@ def read_quota(*, now: dt.datetime | None = None, force: bool = False) -> dict[s
         delay = 40.0
         if found:
             end = dt.datetime.fromisoformat(found[1]["reset_at"].replace("Z", "+00:00"))
-            delay = max(0.0, min(180.0, end.timestamp() - time.time()))
+            if found[1]["remaining_percent"] is not None:
+                delay = 180.0
+            delay = max(0.0, min(delay, end.timestamp() - time.time()))
         _cached = (time.monotonic() + delay, data)
         return copy.deepcopy(data)
